@@ -16,7 +16,7 @@ export const deals = [
     url: "https://www.bestbuy.com/product/sony-wh-1000xm5-wireless-noise-canceling-over-the-ear-headphones-blue/6538379",
     checked: "2026-11-27T06:40:00Z",
     source: "Best Buy product page",
-    signal: "Best Buy doorbuster: $228 off the $398 comp value, the lowest XM5 price deal trackers have recorded.",
+    signal: "Best Buy doorbuster: $228.01 off the $398 comp value, the lowest XM5 price deal trackers have recorded.",
   },
   {
     id: "hp-omnibook-5",
@@ -322,7 +322,7 @@ export const deals = [
     id: "garmin-vivoactive-5",
     title: "Garmin vívoactive 5 GPS Smartwatch 42mm — Slate Aluminum (2023)",
     store: "Best Buy",
-    category: "Fitness",
+    category: "Wearables",
     price: 169.99,
     was: 249.99,
     url: "https://www.bestbuy.com/product/garmin-vivoactive-5-gps-smartwatch-42-mm-fiber-reinforced-polymer-slate-aluminum-and-black-2023/JXF9YF4K4C",

@@ -3,8 +3,7 @@ import { deals } from "./data.js";
 const app = document.getElementById("app");
 const checkedLine = document.getElementById("checked-line");
 
-const money = (n) =>
-  "$" + n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const money = (n) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pctOff = (d) => Math.round((1 - d.price / d.was) * 100);
 const saved = (d) => d.was - d.price;
 
@@ -35,7 +34,7 @@ function filtered() {
     if (state.cat !== "All" && d.category !== state.cat) return false;
     if (state.store !== "All" && d.store !== state.store) return false;
     if (pctOff(d) < state.minOff) return false;
-    if (q && !(d.title + " " + d.store + " " + d.category).toLowerCase().includes(q)) return false;
+    if (q && !(d.title + " " + d.store + " " + d.category + " " + d.signal).toLowerCase().includes(q)) return false;
     return true;
   });
   const by = {
@@ -62,7 +61,7 @@ function card(d) {
       <span class="pct">−${pctOff(d)}%</span>
     </div>
     <p class="signal">${esc(d.signal)}</p>
-    <p class="checked">Checked ${fmtChecked(d.checked)} · usual price ${money(d.was)}</p>
+    <p class="checked">Checked ${fmtChecked(d.checked)} · Source: ${esc(d.source)} · usual price ${money(d.was)}</p>
     <a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">See it at ${esc(d.store)} ↗</a>
   </article>`;
 }
@@ -73,6 +72,7 @@ function renderList() {
   const avgOff = Math.round(deals.reduce((s, d) => s + pctOff(d), 0) / deals.length);
   const best = [...deals].sort((a, b) => pctOff(b) - pctOff(a))[0];
   checkedLine.textContent = "All " + deals.length + " prices last checked " + fmtChecked(latestCheck()) + ".";
+  document.title = "Deal Hound — Real Black Friday Deals, Checked";
   const storeOptions = stores.map((s) => '<option' + (s === state.store ? " selected" : "") + ">" + esc(s) + "</option>").join("");
   const minOptions = [0, 20, 30, 40, 50, 60].map((n) => '<option value="' + n + '"' + (n === state.minOff ? " selected" : "") + ">" + (n === 0 ? "Any discount" : n + "% off or more") + "</option>").join("");
   const sortOptions =
@@ -85,8 +85,9 @@ function renderList() {
     ? '<div class="grid">' + list.map(card).join("") + "</div>"
     : '<div class="empty"><p>No deals match those filters.</p><p><button class="btn ghost" id="reset">Clear all filters</button></p></div>';
   app.innerHTML =
+    '<h1 class="visually-hidden">Black Friday deals, checked 27 November 2026</h1>' +
     '<div class="controls">' +
-    '<input type="search" id="q" placeholder="Search deals — try TV, AirPods, vacuum…" value="' + esc(state.q) + '" aria-label="Search deals">' +
+    '<input type="search" id="q" placeholder="Search deals — try TV, headphones, watch…" value="' + esc(state.q) + '" aria-label="Search deals">' +
     '<select id="store" aria-label="Filter by store">' + storeOptions + "</select>" +
     '<select id="minoff" aria-label="Minimum discount">' + minOptions + "</select>" +
     '<select id="sort" aria-label="Sort deals">' + sortOptions + "</select>" +
@@ -98,30 +99,39 @@ function renderList() {
     '<div class="stat"><b>' + money(totalSaved) + "</b><span>total savings vs usual prices</span></div>" +
     '<div class="stat"><b>−' + pctOff(best) + "%</b><span>deepest cut: " + esc(best.title) + "</span></div>" +
     "</div>" +
-    '<p class="result-count">' + list.length + " of " + deals.length + " deals shown</p>" +
+    '<p class="result-count" aria-live="polite">' + list.length + " of " + deals.length + " deals shown</p>" +
     bodyHtml;
-  document.getElementById("q").addEventListener("input", (e) => { state.q = e.target.value; renderList(); keepFocus(); });
-  document.getElementById("store").addEventListener("change", (e) => { state.store = e.target.value; renderList(); });
-  document.getElementById("minoff").addEventListener("change", (e) => { state.minOff = Number(e.target.value); renderList(); });
-  document.getElementById("sort").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); });
-  app.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => { state.cat = b.dataset.cat; renderList(); }));
+  const qInput = document.getElementById("q");
+  qInput.addEventListener("input", (e) => {
+    state.q = e.target.value;
+    const start = e.target.selectionStart, end = e.target.selectionEnd;
+    renderList();
+    const q2 = document.getElementById("q");
+    q2.focus();
+    q2.setSelectionRange(start, end);
+  });
+  document.getElementById("store").addEventListener("change", (e) => { state.store = e.target.value; renderList(); document.getElementById("store").focus(); });
+  document.getElementById("minoff").addEventListener("change", (e) => { state.minOff = Number(e.target.value); renderList(); document.getElementById("minoff").focus(); });
+  document.getElementById("sort").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); document.getElementById("sort").focus(); });
+  app.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
+    state.cat = b.dataset.cat;
+    renderList();
+    const again = app.querySelector('[data-cat="' + b.dataset.cat + '"]');
+    if (again) again.focus();
+  }));
   const reset = document.getElementById("reset");
-  if (reset) reset.addEventListener("click", () => { state.q = ""; state.cat = "All"; state.store = "All"; state.minOff = 0; renderList(); });
-}
-
-function keepFocus() {
-  const q = document.getElementById("q");
-  q.focus();
-  q.setSelectionRange(q.value.length, q.value.length);
+  if (reset) reset.addEventListener("click", () => { state.q = ""; state.cat = "All"; state.store = "All"; state.minOff = 0; state.sort = "pct"; renderList(); });
 }
 
 function renderDetail(id) {
   const d = deals.find((x) => x.id === id);
   checkedLine.textContent = `All ${deals.length} prices last checked ${fmtChecked(latestCheck())}.`;
   if (!d) {
+    document.title = "Deal Hound — Real Black Friday Deals, Checked";
     app.innerHTML = `<div class="empty"><p>That deal is not on the board.</p><p><a class="btn" href="#/">Back to all deals</a></p></div>`;
     return;
   }
+  document.title = d.title + " — Deal Hound";
   app.innerHTML = `<article class="detail">
     <a class="back" href="#/">← All deals</a>
     <h1>${esc(d.title)}</h1>
@@ -133,7 +143,7 @@ function renderDetail(id) {
     </div>
     <p class="meta">Sold by <b>${esc(d.store)}</b> · Category: ${esc(d.category)}</p>
     <p class="signal">${esc(d.signal)}</p>
-    <p class="meta">Price checked ${fmtChecked(d.checked)} on the store page below. Usual price ${money(d.was)} is the price the store itself lists as its regular price.</p>
+    <p class="meta">Price checked ${fmtChecked(d.checked)} on the store page linked below. Source: ${esc(d.source)}. Usual price ${money(d.was)} is the price the store itself lists as its regular price.</p>
     <p><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Buy it at ${esc(d.store)} — ${money(d.price)} ↗</a></p>
     <p><a class="btn ghost" href="#/">Back to all deals</a></p>
   </article>`;
